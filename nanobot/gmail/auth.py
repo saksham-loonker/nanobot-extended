@@ -5,11 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable
 
-from google.auth.transport.requests import Request
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-
-
 DEFAULT_SCOPES = [
     "https://www.googleapis.com/auth/gmail.modify",
     "https://www.googleapis.com/auth/gmail.send",
@@ -39,16 +34,20 @@ def load_credentials(
     client_id: str = "",
     client_secret: str = "",
     scopes: Iterable[str] | None = None,
-) -> Credentials:
+) -> object:
     """
     Load OAuth credentials for Gmail.
 
     If no valid token exists, starts the local OAuth flow (opens a browser),
     which supports 2FA as part of Google's login process.
     """
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import InstalledAppFlow
+
     scope_list = list(scopes or DEFAULT_SCOPES)
     token_file = _expand(token_path)
-    creds: Credentials | None = None
+    creds: object | None = None
 
     if token_file.exists():
         creds = Credentials.from_authorized_user_file(str(token_file), scope_list)

@@ -7,8 +7,8 @@ import json
 from email.utils import parseaddr
 from typing import Any
 
-from nanobot.agent.tools.base import Tool
-from nanobot.config.schema import GmailConfig
+from nanobot.agent.tools.base import Tool, tool_parameters
+from nanobot.agent.tools.schema import IntegerSchema, StringSchema, tool_parameters_schema
 from nanobot.gmail.client import build_gmail_service, get_gmail_config
 from nanobot.gmail.compose import build_mime_message
 from nanobot.gmail.messages import get_message, parse_message
@@ -17,56 +17,61 @@ from nanobot.gmail.sync import sync_inbox
 from nanobot.gmail.categorize import categorize
 
 
+@tool_parameters(
+    tool_parameters_schema(
+        action=StringSchema(
+            "Gmail action to perform",
+            enum=(
+                "sync",
+                "list",
+                "get",
+                "draft_reply",
+                "send",
+                "list_drafts",
+                "search",
+            ),
+        ),
+        message_id=StringSchema("Gmail message id"),
+        category=StringSchema("Optional local category filter"),
+        query=StringSchema("Search string for local mailbox search"),
+        limit=IntegerSchema(description="Maximum rows to return", minimum=1, maximum=200),
+        offset=IntegerSchema(description="Pagination offset", minimum=0),
+        draft_body=StringSchema("Draft body when creating a reply draft"),
+        to=StringSchema("Recipient email address for direct sends"),
+        subject=StringSchema("Subject line for direct sends"),
+        body=StringSchema("Body for direct sends"),
+        confirm=StringSchema(
+            "Explicit user confirmation text required before sending email",
+        ),
+        required=["action"],
+    )
+)
 class GmailTool(Tool):
     """Tool to sync, read, draft, and send Gmail messages."""
+
+    name = "gmail"
+    description = (
+        "Manage Gmail with free local OAuth credentials. "
+        "Supports syncing, mailbox search, reading messages, drafting replies, "
+        "and direct send with explicit user confirmation."
+    )
 
     def __init__(self):
         self.store = EmailStore()
 
-    @property
-    def name(self) -> str:
-        return "gmail"
-
-    @property
-    def description(self) -> str:
-        return (
-            "Gmail integration. Sync inbox, list/get emails, draft replies, or send. "
-            "Sending requires explicit user confirmation via the 'confirm' field."
-        )
-
-    @property
-    def parameters(self) -> dict[str, Any]:
-        return {
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string",
-                    "enum": ["sync", "list", "get", "draft_reply", "send", "list_drafts", "search"],
-                },
-                "message_id": {"type": "string"},
-                "category": {"type": "string"},
-                "query": {"type": "string"},
-                "limit": {"type": "integer", "minimum": 1, "maximum": 200},
-                "offset": {"type": "integer", "minimum": 0},
-                "draft_body": {"type": "string"},
-                "to": {"type": "string"},
-                "subject": {"type": "string"},
-                "body": {"type": "string"},
-                "confirm": {
-                    "type": "string",
-                    "description": "User confirmation text required before sending.",
-                },
-            },
-            "required": ["action"],
-        }
-
     async def execute(self, **kwargs: Any) -> str:
         action = (kwargs.get("action") or "").lower()
+        cfg = get_gmail_config()
+        if not cfg.enabled:
+            return (
+                "Error: Gmail is not enabled in config. "
+                "Run 'nanobot channels login gmail' after enabling channels.gmail."
+            )
 
         if action == "sync":
             limit = kwargs.get("limit") or 200
             count = await asyncio.to_thread(self._sync, limit)
-            return json.dumps({"synced": count})
+            return json.dumps({"synced": count}, ensure_ascii=False)
 
         if action in ("list", "search"):
             category = kwargs.get("category")
@@ -76,14 +81,14 @@ class GmailTool(Tool):
             rows = await asyncio.to_thread(
                 self.store.list_emails, category, limit, offset, query
             )
-            return json.dumps({"emails": rows})
+            return json.dumps({"emails": rows}, ensure_ascii=False)
 
         if action == "get":
             message_id = kwargs.get("message_id")
             if not message_id:
                 return "Error: message_id is required"
             email = await asyncio.to_thread(self._get_or_fetch_email, message_id)
-            return json.dumps({"email": email})
+            return json.dumps({"email": email}, ensure_ascii=False)
 
         if action == "draft_reply":
             message_id = kwargs.get("message_id")
@@ -91,7 +96,7 @@ class GmailTool(Tool):
             if not message_id or not draft_body:
                 return "Error: message_id and draft_body are required"
             result = await asyncio.to_thread(self._draft_reply, message_id, draft_body)
-            return json.dumps(result)
+            return json.dumps(result, ensure_ascii=False)
 
         if action == "send":
             to_addr = kwargs.get("to")
@@ -103,11 +108,11 @@ class GmailTool(Tool):
             if not to_addr:
                 return "Error: to is required"
             result = await asyncio.to_thread(self._send_message, to_addr, subject, body)
-            return json.dumps(result)
+            return json.dumps(result, ensure_ascii=False)
 
         if action == "list_drafts":
             drafts = await asyncio.to_thread(self.store.list_drafts)
-            return json.dumps({"drafts": drafts})
+            return json.dumps({"drafts": drafts}, ensure_ascii=False)
 
         return f"Error: Unsupported action '{action}'"
 

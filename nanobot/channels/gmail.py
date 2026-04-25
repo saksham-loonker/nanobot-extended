@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import subprocess
 import sys
 from email.utils import parseaddr
 from pathlib import Path
@@ -13,8 +14,9 @@ from loguru import logger
 from nanobot.bus.events import OutboundMessage
 from nanobot.bus.queue import MessageBus
 from nanobot.channels.base import BaseChannel
-from nanobot.config.schema import GmailConfig
+from nanobot.gmail.auth import load_credentials
 from nanobot.gmail.categorize import categorize
+from nanobot.gmail.config import GmailConfig
 from nanobot.gmail.client import build_gmail_service
 from nanobot.gmail.compose import build_mime_message
 from nanobot.gmail.messages import get_message, list_message_ids, parse_message
@@ -25,13 +27,43 @@ class GmailChannel(BaseChannel):
     """Gmail channel that polls for new emails and drafts replies."""
 
     name = "gmail"
+    display_name = "Gmail"
 
-    def __init__(self, config: GmailConfig, bus: MessageBus):
-        super().__init__(config, bus)
-        self.config: GmailConfig = config
+    @classmethod
+    def default_config(cls) -> dict[str, Any]:
+        return GmailConfig().model_dump(by_alias=True)
+
+    def __init__(self, config: GmailConfig | dict[str, Any] | None, bus: MessageBus | None):
+        parsed = (
+            config
+            if isinstance(config, GmailConfig)
+            else GmailConfig.model_validate(config or {})
+        )
+        super().__init__(parsed, bus)
+        self.config: GmailConfig = parsed
         self._service = None
         self._ui_process = None
         self.store = EmailStore()
+
+    async def login(self, force: bool = False) -> bool:
+        """Run the interactive Gmail OAuth flow."""
+        try:
+            if force:
+                token_path = Path(self.config.token_path).expanduser()
+                if token_path.exists():
+                    token_path.unlink()
+            await asyncio.to_thread(
+                load_credentials,
+                self.config.credentials_path,
+                self.config.token_path,
+                self.config.client_id,
+                self.config.client_secret,
+            )
+            logger.info("Gmail OAuth completed")
+            return True
+        except Exception as e:
+            logger.error("Gmail login failed: {}", e)
+            return False
 
     async def start(self) -> None:
         """Start polling Gmail and optionally the UI."""
@@ -187,8 +219,6 @@ class GmailChannel(BaseChannel):
             str(self.config.ui_port),
         ]
         try:
-            import subprocess
-
             self._ui_process = subprocess.Popen(
                 cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
             )

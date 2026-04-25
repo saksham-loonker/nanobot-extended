@@ -4,21 +4,29 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from googleapiclient.discovery import build
-
 from nanobot.config.loader import load_config
-from nanobot.config.schema import GmailConfig
 from nanobot.gmail.auth import DEFAULT_SCOPES, load_credentials
+from nanobot.gmail.config import GmailConfig
 
 
 def get_gmail_config() -> GmailConfig:
-    return load_config().channels.gmail
+    config = load_config()
+    section = getattr(config.channels, "gmail", None)
+    if isinstance(section, GmailConfig):
+        return section
+    if isinstance(section, dict):
+        return GmailConfig.model_validate(section)
+    if section is None:
+        return GmailConfig()
+    return GmailConfig.model_validate(section.model_dump(by_alias=True))
 
 
 def build_gmail_service(
     config: GmailConfig | None = None,
     scopes: Iterable[str] | None = None,
 ):
+    from googleapiclient.discovery import build
+
     cfg = config or get_gmail_config()
     creds = load_credentials(
         credentials_path=cfg.credentials_path,

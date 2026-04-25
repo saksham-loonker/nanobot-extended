@@ -60,7 +60,7 @@ class EmailStore:
                     labels TEXT,
                     category TEXT,
                     message_id_header TEXT,
-                    references TEXT,
+                    "references" TEXT,
                     in_reply_to TEXT,
                     internal_date TEXT,
                     raw_json TEXT,
@@ -94,7 +94,7 @@ class EmailStore:
                 """
                 INSERT INTO emails (
                     id, thread_id, subject, sender, recipient, date, snippet, body,
-                    labels, category, message_id_header, references, in_reply_to,
+                    labels, category, message_id_header, "references", in_reply_to,
                     internal_date, raw_json, updated_at
                 )
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
@@ -109,7 +109,7 @@ class EmailStore:
                     labels=excluded.labels,
                     category=excluded.category,
                     message_id_header=excluded.message_id_header,
-                    references=excluded.references,
+                    "references"=excluded."references",
                     in_reply_to=excluded.in_reply_to,
                     internal_date=excluded.internal_date,
                     raw_json=excluded.raw_json,

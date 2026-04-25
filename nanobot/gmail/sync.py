@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from nanobot.config.schema import GmailConfig
 from nanobot.gmail.categorize import categorize
+from nanobot.gmail.config import GmailConfig
 from nanobot.gmail.messages import get_message, list_message_ids, parse_message
 from nanobot.gmail.store import EmailRecord, EmailStore
 

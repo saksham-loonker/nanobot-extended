@@ -6,8 +6,7 @@ import json
 
 import streamlit as st
 
-from nanobot.config.loader import load_config
-from nanobot.gmail.client import build_gmail_service
+from nanobot.gmail.client import build_gmail_service, get_gmail_config
 from nanobot.gmail.compose import build_mime_message
 from nanobot.gmail.store import EmailStore
 from nanobot.gmail.sync import sync_inbox
@@ -46,7 +45,7 @@ def main() -> None:
     st.set_page_config(page_title="nanobot Gmail", layout="wide")
     _setup_style()
 
-    cfg = load_config().channels.gmail
+    cfg = get_gmail_config()
     store = EmailStore()
 
     st.markdown("<div class='nb-title'>nanobot Gmail</div>", unsafe_allow_html=True)
