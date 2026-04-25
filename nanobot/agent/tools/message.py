@@ -47,11 +47,15 @@ class MessageTool(Tool):
                 },
                 "channel": {
                     "type": "string",
-                    "description": "Optional: target channel (telegram, discord, etc.)"
+                    "description": "Optional: target channel (gmail, whatsapp, feishu, etc.)"
                 },
                 "chat_id": {
                     "type": "string",
                     "description": "Optional: target chat/user ID"
+                },
+                "metadata": {
+                    "type": "object",
+                    "description": "Optional: channel-specific metadata (e.g., subject, thread_id, send)"
                 }
             },
             "required": ["content"]
@@ -62,6 +66,7 @@ class MessageTool(Tool):
         content: str, 
         channel: str | None = None, 
         chat_id: str | None = None,
+        metadata: dict[str, Any] | None = None,
         **kwargs: Any
     ) -> str:
         channel = channel or self._default_channel
@@ -76,7 +81,8 @@ class MessageTool(Tool):
         msg = OutboundMessage(
             channel=channel,
             chat_id=chat_id,
-            content=content
+            content=content,
+            metadata=metadata or {}
         )
         
         try:

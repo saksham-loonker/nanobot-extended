@@ -12,12 +12,22 @@ class WhatsAppConfig(BaseModel):
     allow_from: list[str] = Field(default_factory=list)  # Allowed phone numbers
 
 
-class TelegramConfig(BaseModel):
-    """Telegram channel configuration."""
+class GmailConfig(BaseModel):
+    """Gmail channel configuration (OAuth 2.0)."""
     enabled: bool = False
-    token: str = ""  # Bot token from @BotFather
-    allow_from: list[str] = Field(default_factory=list)  # Allowed user IDs or usernames
-    proxy: str | None = None  # HTTP/SOCKS5 proxy URL, e.g. "http://127.0.0.1:7890" or "socks5://127.0.0.1:1080"
+    client_id: str = ""
+    client_secret: str = ""
+    credentials_path: str = "~/.nanobot/gmail/credentials.json"
+    token_path: str = "~/.nanobot/gmail/token.json"
+    user_id: str = "me"
+    poll_interval_s: int = 60
+    query: str = ""
+    label_ids: list[str] = Field(default_factory=lambda: ["INBOX"])
+    allow_from: list[str] = Field(default_factory=list)  # Allowed sender emails
+    ui_enabled: bool = True
+    ui_host: str = "127.0.0.1"
+    ui_port: int = 8501
+    ui_auto_open: bool = True
 
 
 class FeishuConfig(BaseModel):
@@ -33,8 +43,8 @@ class FeishuConfig(BaseModel):
 class ChannelsConfig(BaseModel):
     """Configuration for chat channels."""
     whatsapp: WhatsAppConfig = Field(default_factory=WhatsAppConfig)
-    telegram: TelegramConfig = Field(default_factory=TelegramConfig)
     feishu: FeishuConfig = Field(default_factory=FeishuConfig)
+    gmail: GmailConfig = Field(default_factory=GmailConfig)
 
 
 class AgentDefaults(BaseModel):

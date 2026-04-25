@@ -16,7 +16,7 @@ class ChannelManager:
     Manages chat channels and coordinates message routing.
     
     Responsibilities:
-    - Initialize enabled channels (Telegram, WhatsApp, etc.)
+    - Initialize enabled channels (Gmail, WhatsApp, etc.)
     - Start/stop channels
     - Route outbound messages
     """
@@ -32,18 +32,16 @@ class ChannelManager:
     def _init_channels(self) -> None:
         """Initialize channels based on config."""
         
-        # Telegram channel
-        if self.config.channels.telegram.enabled:
+        # Gmail channel
+        if self.config.channels.gmail.enabled:
             try:
-                from nanobot.channels.telegram import TelegramChannel
-                self.channels["telegram"] = TelegramChannel(
-                    self.config.channels.telegram,
-                    self.bus,
-                    groq_api_key=self.config.providers.groq.api_key,
+                from nanobot.channels.gmail import GmailChannel
+                self.channels["gmail"] = GmailChannel(
+                    self.config.channels.gmail, self.bus
                 )
-                logger.info("Telegram channel enabled")
+                logger.info("Gmail channel enabled")
             except ImportError as e:
-                logger.warning(f"Telegram channel not available: {e}")
+                logger.warning(f"Gmail channel not available: {e}")
         
         # WhatsApp channel
         if self.config.channels.whatsapp.enabled:
@@ -68,7 +66,7 @@ class ChannelManager:
                 logger.warning(f"Feishu channel not available: {e}")
     
     async def start_all(self) -> None:
-        """Start WhatsApp channel and the outbound dispatcher."""
+        """Start enabled channels and the outbound dispatcher."""
         if not self.channels:
             logger.warning("No channels enabled")
             return

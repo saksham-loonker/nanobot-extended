@@ -71,6 +71,18 @@ Send a message to the user (used internally).
 message(content: str, channel: str = None, chat_id: str = None) -> str
 ```
 
+### gmail
+Sync, read, draft, and send Gmail messages. Sending requires explicit confirmation.
+```
+gmail(action: str, message_id: str = None, draft_body: str = None, to: str = None, subject: str = None, body: str = None, confirm: str = None) -> str
+```
+
+### memory
+Store and recall permanent information in the memory database.
+```
+memory(action: str, key: str = None, value: str = None, tags: str = None, query: str = None) -> str
+```
+
 ## Background Tasks
 
 ### spawn

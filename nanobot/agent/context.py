@@ -98,7 +98,7 @@ Only use the 'message' tool when you need to send a message to a specific chat c
 For normal conversation, just respond with text - do not call the message tool.
 
 Always be helpful, accurate, and concise. When using tools, explain what you're doing.
-When remembering something, write to {workspace_path}/memory/MEMORY.md"""
+When remembering something, write to {workspace_path}/memory/MEMORY.md or use the memory tool for permanent storage."""
     
     def _load_bootstrap_files(self) -> str:
         """Load all bootstrap files from workspace."""

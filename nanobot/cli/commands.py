@@ -70,7 +70,7 @@ def onboard():
     console.print("  1. Add your API key to [cyan]~/.nanobot/config.json[/cyan]")
     console.print("     Get one at: https://openrouter.ai/keys")
     console.print("  2. Chat: [cyan]nanobot agent -m \"Hello!\"[/cyan]")
-    console.print("\n[dim]Want Telegram/WhatsApp? See: https://github.com/HKUDS/nanobot#-chat-apps[/dim]")
+    console.print("\n[dim]Want Gmail/WhatsApp? Configure channels in ~/.nanobot/config.json[/dim]")
 
 
 
@@ -366,17 +366,26 @@ def channels_status():
     wa = config.channels.whatsapp
     table.add_row(
         "WhatsApp",
-        "✓" if wa.enabled else "✗",
+        "yes" if wa.enabled else "no",
         wa.bridge_url
     )
 
-    # Telegram
-    tg = config.channels.telegram
-    tg_config = f"token: {tg.token[:10]}..." if tg.token else "[dim]not configured[/dim]"
+    # Gmail
+    gm = config.channels.gmail
+    gm_config = f"credentials: {gm.credentials_path}"
     table.add_row(
-        "Telegram",
-        "✓" if tg.enabled else "✗",
-        tg_config
+        "Gmail",
+        "yes" if gm.enabled else "no",
+        gm_config
+    )
+
+    # Feishu
+    fs = config.channels.feishu
+    fs_config = f"app_id: {fs.app_id[:8]}..." if fs.app_id else "[dim]not configured[/dim]"
+    table.add_row(
+        "Feishu",
+        "yes" if fs.enabled else "no",
+        fs_config
     )
 
     console.print(table)
@@ -441,21 +450,115 @@ def _get_bridge_dir() -> Path:
 
 
 @channels_app.command("login")
-def channels_login():
-    """Link device via QR code."""
+def channels_login(
+    channel: str = typer.Option(None, "--channel", "-c", help="Channel to login (gmail or whatsapp)"),
+):
+    """Login to Gmail OAuth or link WhatsApp via QR code."""
+    from nanobot.config.loader import load_config
+
+    config = load_config()
+    choice = channel or ("gmail" if config.channels.gmail.enabled else "whatsapp")
+
+    if choice == "gmail":
+        from nanobot.gmail.auth import load_credentials
+
+        gm = config.channels.gmail
+        console.print(f"{__logo__} Starting Gmail OAuth flow...")
+        load_credentials(
+            credentials_path=gm.credentials_path,
+            token_path=gm.token_path,
+            client_id=gm.client_id,
+            client_secret=gm.client_secret,
+        )
+        console.print("[green]âœ“[/green] Gmail connected")
+        return
+
+    if choice == "whatsapp":
+        import subprocess
+
+        bridge_dir = _get_bridge_dir()
+
+        console.print(f"{__logo__} Starting bridge...")
+        console.print("Scan the QR code to connect.\n")
+
+        try:
+            subprocess.run(["npm", "start"], cwd=bridge_dir, check=True)
+        except subprocess.CalledProcessError as e:
+            console.print(f"[red]Bridge failed: {e}[/red]")
+        except FileNotFoundError:
+            console.print("[red]npm not found. Please install Node.js.[/red]")
+        return
+
+    console.print(f"[red]Unknown channel: {choice}[/red]")
+
+
+# ============================================================================
+# Gmail Commands
+# ============================================================================
+
+
+gmail_app = typer.Typer(help="Manage Gmail")
+app.add_typer(gmail_app, name="gmail")
+
+
+@gmail_app.command("login")
+def gmail_login():
+    """Run Gmail OAuth login flow."""
+    from nanobot.config.loader import load_config
+    from nanobot.gmail.auth import load_credentials
+
+    gm = load_config().channels.gmail
+    console.print(f"{__logo__} Starting Gmail OAuth flow...")
+    load_credentials(
+        credentials_path=gm.credentials_path,
+        token_path=gm.token_path,
+        client_id=gm.client_id,
+        client_secret=gm.client_secret,
+    )
+    console.print("[green]âœ“[/green] Gmail connected")
+
+
+@gmail_app.command("sync")
+def gmail_sync(limit: int = typer.Option(50, "--limit", "-l", help="Max messages to sync")):
+    """Sync Gmail inbox to local store."""
+    from nanobot.config.loader import load_config
+    from nanobot.gmail.client import build_gmail_service
+    from nanobot.gmail.store import EmailStore
+    from nanobot.gmail.sync import sync_inbox
+
+    cfg = load_config().channels.gmail
+    service = build_gmail_service(cfg)
+    store = EmailStore()
+    count = sync_inbox(service, store, cfg, max_results=limit)
+    console.print(f"[green]âœ“[/green] Synced {count} messages")
+
+
+@gmail_app.command("ui")
+def gmail_ui(
+    host: str = typer.Option(None, "--host", help="UI host"),
+    port: int = typer.Option(None, "--port", help="UI port"),
+):
+    """Start the local Gmail Streamlit UI."""
     import subprocess
-    
-    bridge_dir = _get_bridge_dir()
-    
-    console.print(f"{__logo__} Starting bridge...")
-    console.print("Scan the QR code to connect.\n")
-    
-    try:
-        subprocess.run(["npm", "start"], cwd=bridge_dir, check=True)
-    except subprocess.CalledProcessError as e:
-        console.print(f"[red]Bridge failed: {e}[/red]")
-    except FileNotFoundError:
-        console.print("[red]npm not found. Please install Node.js.[/red]")
+    import sys
+    from nanobot.config.loader import load_config
+
+    cfg = load_config().channels.gmail
+    ui_host = host or cfg.ui_host
+    ui_port = port or cfg.ui_port
+    ui_path = Path(__file__).resolve().parent.parent / "gmail" / "ui_app.py"
+    cmd = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(ui_path),
+        "--server.address",
+        ui_host,
+        "--server.port",
+        str(ui_port),
+    ]
+    subprocess.run(cmd, check=True)
 
 
 # ============================================================================
@@ -522,7 +625,7 @@ def cron_add(
     at: str = typer.Option(None, "--at", help="Run once at time (ISO format)"),
     deliver: bool = typer.Option(False, "--deliver", "-d", help="Deliver response to channel"),
     to: str = typer.Option(None, "--to", help="Recipient for delivery"),
-    channel: str = typer.Option(None, "--channel", help="Channel for delivery (e.g. 'telegram', 'whatsapp')"),
+    channel: str = typer.Option(None, "--channel", help="Channel for delivery (e.g. 'gmail', 'whatsapp')"),
 ):
     """Add a scheduled job."""
     from nanobot.config.loader import get_data_dir
@@ -654,3 +757,4 @@ def status():
 
 if __name__ == "__main__":
     app()
+

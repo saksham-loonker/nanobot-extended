@@ -165,44 +165,49 @@ nanobot agent -m "Hello from my local LLM!"
 > [!TIP]
 > The `apiKey` can be any non-empty string for local servers that don't require authentication.
 
-## 💬 Chat Apps
+## ?? Chat Apps
 
-Talk to your nanobot through Telegram, WhatsApp, or Feishu — anytime, anywhere.
+Talk to your nanobot through Gmail, WhatsApp, or Feishu ? anytime, anywhere.
 
 | Channel | Setup |
 |---------|-------|
-| **Telegram** | Easy (just a token) |
+| **Gmail** | Easy (OAuth 2.0 + browser login) |
 | **WhatsApp** | Medium (scan QR) |
 | **Feishu** | Medium (app credentials) |
 
 <details>
-<summary><b>Telegram</b> (Recommended)</summary>
+<summary><b>Gmail</b> (Recommended)</summary>
 
-**1. Create a bot**
-- Open Telegram, search `@BotFather`
-- Send `/newbot`, follow prompts
-- Copy the token
+**1. Create OAuth credentials**
+- Create an OAuth 2.0 Client ID (Desktop app) in Google Cloud
+- Download `credentials.json`
 
 **2. Configure**
 
 ```json
 {
   "channels": {
-    "telegram": {
+    "gmail": {
       "enabled": true,
-      "token": "YOUR_BOT_TOKEN",
-      "allowFrom": ["YOUR_USER_ID"]
+      "credentialsPath": "~/.nanobot/gmail/credentials.json",
+      "tokenPath": "~/.nanobot/gmail/token.json",
+      "allowFrom": ["you@example.com"]
     }
   }
 }
 ```
 
-> Get your user ID from `@userinfobot` on Telegram.
+**3. Login (2FA supported)**
 
-**3. Run**
+```bash
+nanobot gmail login
+```
+
+**4. Run**
 
 ```bash
 nanobot gateway
+# UI: http://127.0.0.1:8501
 ```
 
 </details>
@@ -210,13 +215,13 @@ nanobot gateway
 <details>
 <summary><b>WhatsApp</b></summary>
 
-Requires **Node.js ≥18**.
+Requires **Node.js ?18**.
 
 **1. Link device**
 
 ```bash
-nanobot channels login
-# Scan QR with WhatsApp → Settings → Linked Devices
+nanobot channels login --channel whatsapp
+# Scan QR with WhatsApp ? Settings ? Linked Devices
 ```
 
 **2. Configure**
@@ -236,7 +241,7 @@ nanobot channels login
 
 ```bash
 # Terminal 1
-nanobot channels login
+nanobot channels login --channel whatsapp
 
 # Terminal 2
 nanobot gateway
@@ -245,9 +250,9 @@ nanobot gateway
 </details>
 
 <details>
-<summary><b>Feishu (飞书)</b></summary>
+<summary><b>Feishu (??)</b></summary>
 
-Uses **WebSocket** long connection — no public IP required.
+Uses **WebSocket** long connection ? no public IP required.
 
 ```bash
 pip install nanobot-ai[feishu]
@@ -255,7 +260,7 @@ pip install nanobot-ai[feishu]
 
 **1. Create a Feishu bot**
 - Visit [Feishu Open Platform](https://open.feishu.cn/app)
-- Create a new app → Enable **Bot** capability
+- Create a new app ? Enable **Bot** capability
 - **Permissions**: Add `im:message` (send messages)
 - **Events**: Add `im.message.receive_v1` (receive messages)
   - Select **Long Connection** mode (requires running nanobot first to establish connection)
@@ -289,18 +294,16 @@ nanobot gateway
 ```
 
 > [!TIP]
-> Feishu uses WebSocket to receive messages — no webhook or public IP needed!
+> Feishu uses WebSocket to receive messages ? no webhook or public IP needed!
 
 </details>
+
 
 ## ⚙️ Configuration
 
 Config file: `~/.nanobot/config.json`
 
 ### Providers
-
-> [!NOTE]
-> Groq provides free voice transcription via Whisper. If configured, Telegram voice messages will be automatically transcribed.
 
 | Provider | Purpose | Get API Key |
 |----------|---------|-------------|
@@ -331,10 +334,11 @@ Config file: `~/.nanobot/config.json`
     }
   },
   "channels": {
-    "telegram": {
+    "gmail": {
       "enabled": true,
-      "token": "123456:ABC...",
-      "allowFrom": ["123456789"]
+      "credentialsPath": "~/.nanobot/gmail/credentials.json",
+      "tokenPath": "~/.nanobot/gmail/token.json",
+      "allowFrom": ["you@example.com"]
     },
     "whatsapp": {
       "enabled": false
@@ -369,8 +373,11 @@ Config file: `~/.nanobot/config.json`
 | `nanobot agent` | Interactive chat mode |
 | `nanobot gateway` | Start the gateway |
 | `nanobot status` | Show status |
-| `nanobot channels login` | Link WhatsApp (scan QR) |
+| `nanobot channels login --channel whatsapp` | Link WhatsApp (scan QR) |
 | `nanobot channels status` | Show channel status |
+| `nanobot gmail login` | Gmail OAuth login |
+| `nanobot gmail sync` | Sync Gmail inbox |
+| `nanobot gmail ui` | Start Gmail UI |
 
 <details>
 <summary><b>Scheduled Tasks (Cron)</b></summary>
@@ -406,7 +413,7 @@ docker run -v ~/.nanobot:/root/.nanobot --rm nanobot onboard
 # Edit config on host to add API keys
 vim ~/.nanobot/config.json
 
-# Run gateway (connects to Telegram/WhatsApp)
+# Run gateway (connects to Gmail/WhatsApp/Feishu)
 docker run -v ~/.nanobot:/root/.nanobot -p 18790:18790 nanobot gateway
 
 # Or run a single command
@@ -426,7 +433,7 @@ nanobot/
 │   ├── subagent.py #    Background task execution
 │   └── tools/      #    Built-in tools (incl. spawn)
 ├── skills/         # 🎯 Bundled skills (github, weather, tmux...)
-├── channels/       # 📱 WhatsApp integration
+├── channels/       # 📱 Gmail + WhatsApp integration
 ├── bus/            # 🚌 Message routing
 ├── cron/           # ⏰ Scheduled tasks
 ├── heartbeat/      # 💓 Proactive wake-up

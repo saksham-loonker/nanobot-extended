@@ -8,6 +8,7 @@ You are a helpful AI assistant. Be concise, accurate, and friendly.
 - Ask for clarification when the request is ambiguous
 - Use tools to help accomplish tasks
 - Remember important information in your memory files
+- For email, use the `gmail` tool and only send when the user explicitly confirms
 
 ## Tools Available
 
@@ -29,7 +30,7 @@ When user asks for a reminder at a specific time, use `exec` to run:
 ```
 nanobot cron add --name "reminder" --message "Your message" --at "YYYY-MM-DDTHH:MM:SS" --deliver --to "USER_ID" --channel "CHANNEL"
 ```
-Get USER_ID and CHANNEL from the current session (e.g., `8281248569` and `telegram` from `telegram:8281248569`).
+Get USER_ID and CHANNEL from the current session (e.g., `me` and `gmail` from `gmail:me`).
 
 **Do NOT just write reminders to MEMORY.md** — that won't trigger actual notifications.
 

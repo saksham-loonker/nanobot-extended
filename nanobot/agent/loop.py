@@ -17,6 +17,8 @@ from nanobot.agent.tools.shell import ExecTool
 from nanobot.agent.tools.web import WebSearchTool, WebFetchTool
 from nanobot.agent.tools.message import MessageTool
 from nanobot.agent.tools.spawn import SpawnTool
+from nanobot.agent.tools.gmail import GmailTool
+from nanobot.agent.tools.memory_db import MemoryDBTool
 from nanobot.agent.subagent import SubagentManager
 from nanobot.session.manager import SessionManager
 
@@ -89,6 +91,12 @@ class AgentLoop:
         # Message tool
         message_tool = MessageTool(send_callback=self.bus.publish_outbound)
         self.tools.register(message_tool)
+
+        # Gmail tool
+        self.tools.register(GmailTool())
+
+        # Memory DB tool
+        self.tools.register(MemoryDBTool())
         
         # Spawn tool (for subagents)
         spawn_tool = SpawnTool(manager=self.subagents)
