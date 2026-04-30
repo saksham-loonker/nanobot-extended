@@ -32,7 +32,17 @@ class MemoryDBTool(Tool):
     )
 
     def __init__(self):
-        self.db = MemoryDB()
+        self._db: MemoryDB | None = None
+
+    @property
+    def db(self) -> MemoryDB:
+        if self._db is None:
+            self._db = MemoryDB()
+        return self._db
+
+    @db.setter
+    def db(self, value: MemoryDB) -> None:
+        self._db = value
 
     async def execute(self, **kwargs: Any) -> str:
         action = (kwargs.get("action") or "").lower()

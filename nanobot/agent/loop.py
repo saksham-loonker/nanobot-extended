@@ -323,6 +323,7 @@ class AgentLoop:
                 BrowserTool(
                     workspace=self.workspace,
                     default_headless=self.tools_config.browser.headless,
+                    allowed_dir=allowed_dir,
                 )
             )
         self.tools.register(GmailTool())

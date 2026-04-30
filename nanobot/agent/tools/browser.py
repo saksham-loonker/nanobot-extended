@@ -10,6 +10,7 @@ from typing import Any
 from loguru import logger
 
 from nanobot.agent.tools.base import Tool, tool_parameters
+from nanobot.agent.tools.filesystem import _resolve_path
 from nanobot.agent.tools.schema import BooleanSchema, IntegerSchema, StringSchema, tool_parameters_schema
 from nanobot.utils.helpers import ensure_dir, safe_filename, timestamp
 
@@ -179,9 +180,16 @@ class BrowserTool(Tool):
     def exclusive(self) -> bool:
         return True
 
-    def __init__(self, workspace: Path, *, default_headless: bool = True):
+    def __init__(
+        self,
+        workspace: Path,
+        *,
+        default_headless: bool = True,
+        allowed_dir: Path | None = None,
+    ):
         self.workspace = workspace
         self.default_headless = default_headless
+        self.allowed_dir = allowed_dir
         self._manager = BrowserSessionManager(workspace)
         self._session_key = "cli:direct"
 
@@ -199,10 +207,32 @@ class BrowserTool(Tool):
             await self._manager.close(self._session_key)
             return json.dumps({"closed": True}, ensure_ascii=False)
 
+        upload_path: Path | None = None
+        screenshot_path: Path | None = None
+        if action == "type" and kwargs.get("file_path"):
+            try:
+                upload_path = self._resolve_file_path(kwargs["file_path"])
+            except PermissionError as e:
+                return f"Error: {e}"
+            if not upload_path.is_file():
+                return f"Error: file not found: {kwargs['file_path']}"
+        if action == "screenshot" and kwargs.get("file_path"):
+            try:
+                screenshot_path = self._resolve_file_path(kwargs["file_path"])
+            except PermissionError as e:
+                return f"Error: {e}"
+
+        storage_state_path = kwargs.get("storage_state_path")
+        if storage_state_path:
+            try:
+                storage_state_path = str(self._resolve_file_path(storage_state_path))
+            except PermissionError as e:
+                return f"Error: {e}"
+
         runtime = await self._manager.ensure(
             self._session_key,
             headless=bool(kwargs.get("headless", self.default_headless)),
-            storage_state_path=kwargs.get("storage_state_path"),
+            storage_state_path=storage_state_path,
         )
         page = runtime.page
 
@@ -226,7 +256,7 @@ class BrowserTool(Tool):
             locator = await self._resolve_locator(runtime, kwargs)
             file_path = kwargs.get("file_path")
             if file_path:
-                await locator.set_input_files(str(Path(file_path).expanduser()), timeout=timeout_ms)
+                await locator.set_input_files(str(upload_path), timeout=timeout_ms)
             else:
                 text = kwargs.get("text")
                 if text is None:
@@ -266,7 +296,7 @@ class BrowserTool(Tool):
             out_dir = ensure_dir(self.workspace / ".nanobot" / "browser")
             target = kwargs.get("file_path")
             if target:
-                path = Path(target).expanduser()
+                path = screenshot_path
             else:
                 title = safe_filename((await page.title()) or "page")
                 path = out_dir / f"{timestamp().replace(':', '-')}-{title}.png"
@@ -303,6 +333,9 @@ class BrowserTool(Tool):
             return await self._state_response(runtime)
 
         return f"Error: Unsupported action '{action}'"
+
+    def _resolve_file_path(self, path: str) -> Path:
+        return _resolve_path(path, self.workspace, self.allowed_dir)
 
     async def _state_response(self, runtime: BrowserRuntime) -> str:
         runtime.elements = await runtime.page.evaluate(_ELEMENTS_JS)

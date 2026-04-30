@@ -57,7 +57,17 @@ class GmailTool(Tool):
     )
 
     def __init__(self):
-        self.store = EmailStore()
+        self._store: EmailStore | None = None
+
+    @property
+    def store(self) -> EmailStore:
+        if self._store is None:
+            self._store = EmailStore()
+        return self._store
+
+    @store.setter
+    def store(self, value: EmailStore) -> None:
+        self._store = value
 
     async def execute(self, **kwargs: Any) -> str:
         action = (kwargs.get("action") or "").lower()

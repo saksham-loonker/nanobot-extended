@@ -7,6 +7,7 @@ from nanobot.memory.db import MemoryDB
 
 def test_memory_tool_remember_and_recall(tmp_path) -> None:
     tool = MemoryDBTool()
+    assert tool._db is None
     tool.db = MemoryDB(tmp_path / "memory.db")
 
     assert asyncio.run(tool.execute(action="remember", key="project", value="nanobot")) == "OK"

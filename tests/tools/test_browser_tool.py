@@ -101,3 +101,37 @@ def test_browser_tool_close_delegates_to_manager(tmp_path) -> None:
     payload = json.loads(asyncio.run(tool.execute(action="close")))
     assert payload["closed"] is True
     assert fake.closed == ["cli:direct"]
+
+
+def test_browser_tool_rejects_upload_outside_allowed_dir(tmp_path) -> None:
+    workspace = tmp_path / "workspace"
+    outside = tmp_path / "outside.txt"
+    workspace.mkdir()
+    outside.write_text("secret", encoding="utf-8")
+
+    tool = BrowserTool(workspace, allowed_dir=workspace)
+    fake = _FakeManager()
+    tool._manager = fake
+
+    result = asyncio.run(tool.execute(action="type", index=0, file_path=str(outside)))
+
+    assert result.startswith("Error:")
+    assert "outside allowed directory" in result
+    assert not hasattr(fake, "key")
+
+
+def test_browser_tool_rejects_storage_state_outside_allowed_dir(tmp_path) -> None:
+    workspace = tmp_path / "workspace"
+    outside = tmp_path / "state.json"
+    workspace.mkdir()
+    outside.write_text("{}", encoding="utf-8")
+    fake = _FakeManager()
+
+    tool = BrowserTool(workspace, allowed_dir=workspace)
+    tool._manager = fake
+
+    result = asyncio.run(tool.execute(action="state", storage_state_path=str(outside)))
+
+    assert result.startswith("Error:")
+    assert "outside allowed directory" in result
+    assert not hasattr(fake, "key")
