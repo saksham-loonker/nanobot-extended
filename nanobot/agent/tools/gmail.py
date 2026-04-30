@@ -9,12 +9,12 @@ from typing import Any
 
 from nanobot.agent.tools.base import Tool, tool_parameters
 from nanobot.agent.tools.schema import IntegerSchema, StringSchema, tool_parameters_schema
+from nanobot.gmail.categorize import categorize
 from nanobot.gmail.client import build_gmail_service, get_gmail_config
 from nanobot.gmail.compose import build_mime_message
 from nanobot.gmail.messages import get_message, parse_message
 from nanobot.gmail.store import EmailRecord, EmailStore
 from nanobot.gmail.sync import sync_inbox
-from nanobot.gmail.categorize import categorize
 
 
 @tool_parameters(

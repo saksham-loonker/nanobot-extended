@@ -186,8 +186,11 @@ class GitStore:
         directory, so we must treat either form as "already inside a repo".
         """
         current = self._workspace.resolve()
+        home = Path.home().resolve()
         while current != current.parent:
             if (current / ".git").exists():
+                if current == home and self._workspace.resolve() != home:
+                    return False
                 return True
             current = current.parent
         return False
